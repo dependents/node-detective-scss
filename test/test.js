@@ -64,6 +64,35 @@ sassSuite('handles comma-separated imports (#2)', () => {
   test('@import "_foo.scss", "bar";', ['_foo.scss', 'bar']);
 });
 
+sassSuite('ignores non-import at-rule preludes (#38)', () => {
+  test('@keyframes fade { from { opacity: 0 } }', []);
+  test('@media screen and (min-width: 40px) { .a { color: red } }', []);
+  test('@layer foo.bar, baz;', []);
+  test('@charset "UTF-8"; @namespace svg "http://www.w3.org/2000/svg";', []);
+});
+
+sassSuite('ignores namespaces and configuration when using modules (#14, #38)', () => {
+  test('@use "a" as c;', ['a']);
+  test('@use "a" as *;', ['a']);
+  test('@use "a" as c with ($color: "red");', ['a']);
+  test('@forward "a" show $b;', ['a']);
+  test('@forward "a" as foo-* hide $b;', ['a']);
+});
+
+sassSuite('keeps quoted imports but ignores CSS media queries (#38)', () => {
+  test('@import "a" screen and (min-width: 40px);', ['a']);
+  test('@import "a" screen, print;', ['a']);
+  test('@import "a", "b" print;', ['a', 'b']);
+  test('@IMPORT "a";', ['a']);
+  test('@media screen { @import "a"; }', ['a']);
+});
+
+sassSuite('preserves optional URL extraction inside and outside imports (#38)', () => {
+  const source = '@import url("a.css") screen; @media screen { .a { background: url(foo.png); } }';
+  test(source, []);
+  test(source, ['a.css', 'foo.png'], { url: true });
+});
+
 sassSuite('allows imports with no semicolon', () => {
   test('@import "_foo.scss"\n@import "_bar.scss"', ['_foo.scss', '_bar.scss']);
 });

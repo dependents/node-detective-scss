@@ -5,7 +5,7 @@ import sass from 'gonzales-pe';
 const debug = debuglog('detective-scss');
 
 /**
- * Extract the @import statements from a given scss file's content.
+ * Extract the @import, @use and @forward dependencies from a given scss file's content.
  *
  * @param {string} content
  * @param {object} [options]
@@ -32,7 +32,8 @@ export default function detective(content, options = {}) {
 
   walker.walk(ast, node => {
     if (isImportStatement(node)) {
-      dependencies.push(...extractDependencies(node, ['string', 'ident']));
+      // Only quoted paths are dependencies in SCSS import preludes.
+      dependencies.push(...extractDependencies(node, ['string']));
       return;
     }
 
@@ -56,7 +57,8 @@ function isImportStatement(node) {
 
   if (atKeyword.content.length === 0) return false;
 
-  return ['ident', 'import'].includes(atKeyword.content[0].type);
+  const keyword = atKeyword.content[0];
+  return keyword.type === 'ident' && ['import', 'use', 'forward'].includes(keyword.content.toLowerCase());
 }
 
 /**
